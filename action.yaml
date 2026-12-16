@@ -114,10 +114,12 @@ runs:
         fi
 
         # Determine the commit sha of the commit that originated the tag
-        if [[ "${commit_message}" =~ Merge\ .*\ into\ .* ]]; then
+        # A PR tag points at the merge commit GitHub creates: "Merge <PR head sha> into <base sha>"
+        commit_title="${commit_message%%$'\n'*}"
+        if [[ "${commit_title}" =~ ^Merge\ ([0-9a-f]{40})\ into\ [0-9a-f]{40}$ ]]; then
           echo "DEBUG :: reading commit message to discover SHA"
-          echo "DEBUG :: commit message = ${commit_message}"
-          sha="$( sed -e "s/Merge //" -e "s/ into .*//" <<<"${commit_message}" )"
+          echo "DEBUG :: commit message = ${commit_title}"
+          sha="${BASH_REMATCH[1]}"
         elif [[ "${event_after}" != "" ]]; then
           echo "DEBUG :: reading SHA from github event after field"
           sha="${event_after}"
@@ -140,7 +142,8 @@ runs:
         echo "::debug::pr-number=${pr_number}"
       env:
         rc_suffix: ${{ inputs.release-candidate-suffix }}
-        commit_message: ${{ github.event.commits[0].message }}
+        # Not commits[0]: on a stacked PR that is the merge commit of the bottom PR
+        commit_message: ${{ github.event.head_commit.message }}
         event_after: ${{ github.event.after }}
         pr_head_sha: ${{ github.event.pull_request.head.sha }}
     - name: Prepare tag PR comment content
