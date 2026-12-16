@@ -114,9 +114,10 @@ runs:
         fi
 
         # Determine the commit sha of the commit that originated the tag
-        # A PR tag points at the merge commit GitHub creates: "Merge <PR head sha> into <base sha>"
+        # A release candidate tag points at the merge commit GitHub creates for the PR:
+        # "Merge <PR head sha> into <base sha>". A final tag is always the tagged commit itself.
         commit_title="${commit_message%%$'\n'*}"
-        if [[ "${commit_title}" =~ ^Merge\ ([0-9a-f]{40})\ into\ [0-9a-f]{40}$ ]]; then
+        if [[ "${is_final}" == "false" && "${commit_title}" =~ ^Merge\ ([0-9a-f]{40})\ into\ [0-9a-f]{40}$ ]]; then
           echo "DEBUG :: reading commit message to discover SHA"
           echo "DEBUG :: commit message = ${commit_title}"
           sha="${BASH_REMATCH[1]}"
